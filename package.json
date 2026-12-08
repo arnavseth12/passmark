@@ -1,0 +1,33 @@
+{
+  "name": "passmark",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A study operating system for exam prep. Plans your days from your exam date, tracks weak topics, and projects whether you are on pace to pass.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "verify": "node scripts/verify.mjs",
+    "shots": "node scripts/shoot.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "lucide-react": "^1.88.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "^1.65.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

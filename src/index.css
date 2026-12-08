@@ -11,7 +11,8 @@
   --color-raise: #fffdf8;
   --color-ink: #1b1a17;
   --color-ink-2: #575246;
-  --color-ink-3: #8c8577;
+  /* Darkened from #8c8577 so the 11px mono labels clear 4.5:1 on paper. */
+  --color-ink-3: #6f6a5e;
   --color-line: #e3ddcd;
   --color-line-2: #d2c9b5;
 

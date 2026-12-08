@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../lib/store'
 import { daysBetween, fmtDuration, fmtLong, fmtShort, fmtWeekday } from '../lib/date'
-import { projectRun } from '../lib/scheduler'
+import { MINUTES_PER_QUESTION, projectRun } from '../lib/scheduler'
 import { Bubble } from './Bubble'
 import { Card, Eyebrow, Segmented } from './ui'
 
@@ -41,8 +41,9 @@ export function PlanScreen({ onLog }: { onLog: (topicId?: string) => void }) {
           <div>
             <p className="text-[13px] font-medium">Daily capacity</p>
             <p className="text-[12px] leading-5 text-ink-3">
-              {exam.dailyQuestions} questions is about {fmtDuration(Math.round(exam.dailyQuestions * 1.6))} a day.
-              The plan stretches when you fall behind it.
+              {exam.dailyQuestions} questions is about{' '}
+              {fmtDuration(Math.round(exam.dailyQuestions * MINUTES_PER_QUESTION))} a day. The plan stretches
+              when you fall behind it.
             </p>
           </div>
           <div className="w-full sm:w-[260px]">

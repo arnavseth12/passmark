@@ -1,7 +1,8 @@
 import { CalendarDays, CircleDot, Gauge, History, List, Plus, Settings2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useApp } from '../lib/store'
-import { daysBetween, fmtShort } from '../lib/date'
+import { fmtShort } from '../lib/date'
+import { daysToExam, examPhase } from '../lib/stats'
 import { Button } from './ui'
 
 export type Route = 'today' | 'plan' | 'topics' | 'score' | 'history'
@@ -48,7 +49,8 @@ export function Sidebar({
 }) {
   const { exam, today } = useApp()
   if (!exam) return null
-  const daysLeft = Math.max(0, daysBetween(today, exam.examDate))
+  const daysLeft = daysToExam(exam, today)
+  const phase = examPhase(exam, today)
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-paper px-4 py-5 md:flex">
@@ -88,7 +90,8 @@ export function Sidebar({
           <p className="font-mono text-[10px] leading-4 text-ink-3">Exam</p>
           <p className="mt-0.5 truncate text-[13px] leading-5">{exam.name}</p>
           <p className="num mt-0.5 font-mono text-[11px] leading-4 text-ink-2">
-            {daysLeft === 0 ? 'today' : `${daysLeft} days`} · {fmtShort(exam.examDate)}
+            {phase === 'today' ? 'today' : phase === 'after' ? 'ended' : `${daysLeft} days`} ·{' '}
+            {fmtShort(exam.examDate)}
           </p>
           <button
             onClick={onSettings}
@@ -107,14 +110,15 @@ export function Sidebar({
 export function MobileHeader({ onLog }: { onLog: () => void }) {
   const { exam, today } = useApp()
   if (!exam) return null
-  const daysLeft = Math.max(0, daysBetween(today, exam.examDate))
+  const daysLeft = daysToExam(exam, today)
+  const phase = examPhase(exam, today)
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
       <Wordmark />
       <div className="flex items-center gap-3">
         <span className="num font-mono text-[11px] text-ink-2">
-          {daysLeft === 0 ? 'today' : `${daysLeft}d`}
+          {phase === 'today' ? 'today' : phase === 'after' ? 'ended' : `${daysLeft}d`}
         </span>
         <Button size="sm" variant="primary" onClick={onLog} aria-label="Log a session">
           <Plus size={15} strokeWidth={1.5} />

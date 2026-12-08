@@ -11,7 +11,7 @@ import {
 import type { AppState, Exam, Session, Topic } from '../types'
 import { DEFAULT_SOURCES } from './exams'
 import { buildDemo } from './demo'
-import { todayISO } from './date'
+import { parseISO, toISO, todayISO } from './date'
 import { computeReadiness, topicStats, type Readiness, type TopicStat } from './stats'
 
 const STORAGE_KEY = 'passmark.v1'
@@ -28,6 +28,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/**
+ * A real calendar date in the one format the app reads. A type check alone is
+ * not enough: "2026-13-45" is a string, and the date formatters would produce
+ * NaN from it.
+ */
+function isISODate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  return toISO(parseISO(value)) === value
+}
+
 function isTopic(value: unknown): value is Topic {
   return (
     isRecord(value) &&
@@ -35,7 +45,8 @@ function isTopic(value: unknown): value is Topic {
     value.id.length > 0 &&
     typeof value.name === 'string' &&
     typeof value.weight === 'number' &&
-    Number.isFinite(value.weight)
+    Number.isFinite(value.weight) &&
+    value.weight >= 0
   )
 }
 
@@ -46,10 +57,12 @@ function isExam(value: unknown): value is Exam {
   return (
     typeof value.name === 'string' &&
     typeof value.blueprintId === 'string' &&
-    typeof value.examDate === 'string' &&
-    typeof value.startDate === 'string' &&
+    isISODate(value.examDate) &&
+    isISODate(value.startDate) &&
     typeof value.target === 'number' &&
     Number.isFinite(value.target) &&
+    value.target >= 0 &&
+    value.target <= 100 &&
     typeof value.dailyQuestions === 'number' &&
     Number.isFinite(value.dailyQuestions) &&
     value.dailyQuestions > 0
@@ -60,11 +73,18 @@ function isSession(value: unknown): value is Session {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
-    typeof value.date === 'string' &&
+    isISODate(value.date) &&
     typeof value.topicId === 'string' &&
     typeof value.questions === 'number' &&
+    Number.isFinite(value.questions) &&
+    value.questions >= 1 &&
     typeof value.correct === 'number' &&
+    Number.isFinite(value.correct) &&
+    value.correct >= 0 &&
+    value.correct <= value.questions &&
     typeof value.minutes === 'number' &&
+    Number.isFinite(value.minutes) &&
+    value.minutes >= 0 &&
     typeof value.source === 'string'
   )
 }
@@ -102,6 +122,21 @@ function load(): AppState {
   }
 }
 
+/**
+ * Stricter than reading storage: an imported file has to be a real export, or
+ * a bad paste would quietly replace what is already here. Individual sessions
+ * that fail validation are dropped rather than rejecting the whole file.
+ */
+function parseExport(raw: string): AppState | null {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!isRecord(parsed) || parsed.version !== 1 || !isExam(parsed.exam)) return null
+    return sanitiseState(parsed)
+  } catch {
+    return null
+  }
+}
+
 function newId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
   return `s-${Date.now()}-${Math.random().toString(16).slice(2)}`
@@ -117,6 +152,7 @@ type Actions = {
   loadDemo: () => void
   reset: () => void
   exportJSON: () => string
+  canImport: (raw: string) => boolean
   importJSON: (raw: string) => boolean
 }
 
@@ -173,19 +209,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       loadDemo: () => setState(buildDemo()),
       reset: () => setState(EMPTY),
       exportJSON: () => JSON.stringify(stateRef.current, null, 2),
+      canImport: (raw) => parseExport(raw) !== null,
       importJSON: (raw) => {
-        try {
-          const parsed: unknown = JSON.parse(raw)
-          // Stricter than loading from storage: a file has to be a real export,
-          // otherwise a bad paste would quietly wipe what is already here.
-          if (!isRecord(parsed) || parsed.version !== 1 || !isExam(parsed.exam)) return false
-          const next = sanitiseState(parsed)
-          if (!next || !next.exam) return false
-          setState(next)
-          return true
-        } catch {
-          return false
-        }
+        const next = parseExport(raw)
+        if (!next) return false
+        setState(next)
+        return true
       },
     }),
     [update],

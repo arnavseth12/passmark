@@ -65,7 +65,6 @@ export type Readiness = {
   target: number
   attempts: number
   coverage: number
-  pace: number
   verdict: Verdict
   daysLeft: number
 }
@@ -77,10 +76,6 @@ export function computeReadiness(exam: Exam, stats: TopicStat[], asOf: string = 
   const coverage = stats.reduce((sum, s) => sum + (s.covered ? s.weightShare : 0), 0) / weightSum
 
   const band = attempts < 75 ? 9 : attempts < 250 ? 5 : 3
-
-  const elapsed = Math.max(1, daysBetween(exam.startDate, asOf) + 1)
-  const expected = exam.dailyQuestions * elapsed
-  const pace = expected > 0 ? attempts / expected : 1
 
   const daysLeft = Math.max(0, daysBetween(asOf, exam.examDate))
   const projectedPct = projected * 100
@@ -99,7 +94,6 @@ export function computeReadiness(exam: Exam, stats: TopicStat[], asOf: string = 
     target: targetPct,
     attempts,
     coverage,
-    pace,
     verdict,
     daysLeft,
   }

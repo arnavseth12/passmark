@@ -51,12 +51,6 @@ const MONTHS = [
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-/** "8 December" */
-export function fmtDay(iso: string): string {
-  const d = parseISO(iso)
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
-}
-
 /** "Monday, 8 December" */
 export function fmtLong(iso: string): string {
   const d = parseISO(iso)

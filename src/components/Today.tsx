@@ -79,7 +79,9 @@ export function Today({
 
             {plan.blocks.length === 0 ? (
               <p className="px-5 py-8 text-[13px] text-ink-3">
-                The exam date has passed. Set a new date in settings to start another run.
+                {daysLeft === 0
+                  ? 'The exam is today. There is nothing left to plan — go and sit it.'
+                  : 'The exam date has passed. Set a new date in settings to start another run.'}
               </p>
             ) : (
               <ul>

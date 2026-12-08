@@ -23,8 +23,16 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
 
   const importFile = async (file: File) => {
     const text = await file.text()
-    const ok = actions.importJSON(text)
-    setMessage(ok ? 'Imported.' : 'That file is not a Passmark export.')
+    if (!actions.canImport(text)) {
+      setMessage('That file is not a Passmark export.')
+      return
+    }
+    // An import replaces the whole state, so ask before doing it.
+    if (!window.confirm('Importing replaces everything saved on this device. Continue?')) {
+      setMessage('Import cancelled.')
+      return
+    }
+    setMessage(actions.importJSON(text) ? 'Imported.' : 'That file is not a Passmark export.')
   }
 
   return (

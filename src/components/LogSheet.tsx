@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../lib/store'
 import { computeReadiness, topicStats } from '../lib/stats'
 import { todayISO } from '../lib/date'
+import { MINUTES_PER_QUESTION, roundTo5 } from '../lib/scheduler'
 import { Button, Chip, Sheet, Stepper } from './ui'
 import { Bubble } from './Bubble'
-
-const roundTo5 = (n: number) => Math.max(5, Math.round(n / 5) * 5)
 
 export function LogSheet({
   open,
@@ -36,7 +35,7 @@ export function LogSheet({
     if (correct > questions) setCorrect(questions)
   }, [questions, correct])
 
-  const minutes = roundTo5(questions * 1.6)
+  const minutes = roundTo5(questions * MINUTES_PER_QUESTION)
   const accuracy = questions > 0 ? correct / questions : 0
 
   const preview = useMemo(() => {

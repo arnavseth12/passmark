@@ -18,9 +18,9 @@ export type DayPlan = {
 }
 
 /** Roughly 1.6 minutes a question, a common pace for a licensing bank. */
-const MINUTES_PER_QUESTION = 1.6
+export const MINUTES_PER_QUESTION = 1.6
 
-function roundTo5(n: number): number {
+export function roundTo5(n: number): number {
   return Math.max(5, Math.round(n / 5) * 5)
 }
 

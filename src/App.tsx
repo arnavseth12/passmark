@@ -12,6 +12,14 @@ import { Today } from './components/Today'
 import { TopicsScreen } from './components/TopicsScreen'
 
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <Shell />
+    </ErrorBoundary>
+  )
+}
+
+function Shell() {
   const { state } = useApp()
   const [route, setRoute] = useState<Route>('today')
   const [logOpen, setLogOpen] = useState(false)
@@ -33,32 +41,30 @@ export default function App() {
   }
 
   return (
-    <ErrorBoundary>
-      <div className="min-h-dvh">
-        <Sidebar
-          route={route}
-          onRoute={go}
-          onLog={() => openLog()}
-          onSettings={() => setSettingsOpen(true)}
-        />
-        <MobileHeader onLog={() => openLog()} />
+    <div className="min-h-dvh">
+      <Sidebar
+        route={route}
+        onRoute={go}
+        onLog={() => openLog()}
+        onSettings={() => setSettingsOpen(true)}
+      />
+      <MobileHeader onLog={() => openLog()} />
 
-        <main className="md:pl-[248px]">
-          <div className="mx-auto w-full max-w-[1000px] px-4 pb-28 pt-6 sm:px-8 md:pb-16 md:pt-10">
-            {route === 'today' ? (
-              <Today onLog={openLog} onRoute={go} onOpenSession={() => go('history')} />
-            ) : null}
-            {route === 'plan' ? <PlanScreen onLog={openLog} /> : null}
-            {route === 'topics' ? <TopicsScreen onLog={openLog} /> : null}
-            {route === 'score' ? <ReadinessScreen onLog={openLog} /> : null}
-            {route === 'history' ? <HistoryScreen onLog={openLog} /> : null}
-          </div>
-        </main>
+      <main className="md:pl-[248px]">
+        <div className="mx-auto w-full max-w-[1000px] px-4 pb-28 pt-6 sm:px-8 md:pb-16 md:pt-10">
+          {route === 'today' ? (
+            <Today onLog={openLog} onRoute={go} onOpenSession={() => go('history')} />
+          ) : null}
+          {route === 'plan' ? <PlanScreen onLog={openLog} /> : null}
+          {route === 'topics' ? <TopicsScreen onLog={openLog} /> : null}
+          {route === 'score' ? <ReadinessScreen onLog={openLog} /> : null}
+          {route === 'history' ? <HistoryScreen onLog={openLog} /> : null}
+        </div>
+      </main>
 
-        <MobileTabs route={route} onRoute={go} />
-        <LogSheet open={logOpen} onClose={() => setLogOpen(false)} initialTopic={logTopic} />
-        <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      </div>
-    </ErrorBoundary>
+      <MobileTabs route={route} onRoute={go} />
+      <LogSheet open={logOpen} onClose={() => setLogOpen(false)} initialTopic={logTopic} />
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+    </div>
   )
 }

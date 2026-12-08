@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../lib/store'
-import { daysBetween, fmtDuration, fmtLong, fmtShort, fmtWeekday } from '../lib/date'
+import { fmtDuration, fmtLong, fmtShort, fmtWeekday } from '../lib/date'
 import { MINUTES_PER_QUESTION, projectRun } from '../lib/scheduler'
+import { daysToExam, examPhase } from '../lib/stats'
 import { Bubble } from './Bubble'
 import { Card, Eyebrow, Segmented } from './ui'
 
 export function PlanScreen({ onLog }: { onLog: (topicId?: string) => void }) {
   const { exam, sessions, today, actions } = useApp()
   const [horizon, setHorizon] = useState(28)
-  const daysLeft = exam ? Math.max(0, daysBetween(today, exam.examDate)) : 0
+  const phase = exam ? examPhase(exam, today) : 'before'
+  const daysLeft = exam ? daysToExam(exam, today) : 0
 
   // The totals cover the whole run, not just the part of it on screen.
   const fullRun = useMemo(
@@ -31,8 +33,11 @@ export function PlanScreen({ onLog }: { onLog: (topicId?: string) => void }) {
           {daysLeft} days, {totalQuestions} questions
         </h1>
         <p className="mt-1 max-w-[620px] text-[14px] leading-6 text-ink-2">
-          Projected from your current accuracy, so it moves as you log. Days you miss stretch the days that
-          follow rather than piling up as one impossible backlog.
+          {phase === 'after'
+            ? 'The exam date has passed, so there is nothing left to project. Set a new date in settings to start another run.'
+            : phase === 'today'
+              ? 'The exam is today, so there is nothing left to plan. This is the run as it stood.'
+              : 'Projected from your current accuracy, so it moves as you log. Days you miss stretch the days that follow rather than piling up as one impossible backlog.'}
         </p>
       </header>
 

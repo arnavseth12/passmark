@@ -71,6 +71,32 @@ export function daysToExam(exam: Exam, asOf: string = todayISO()): number {
   return Math.max(0, daysBetween(asOf, exam.examDate))
 }
 
+export type RunWindow = {
+  phase: ExamPhase
+  /** Days in the run, start to exam. */
+  total: number
+  /** Days of the run that have gone by, floored at zero and capped at total. */
+  elapsed: number
+  /** Nothing dated after this belongs to the run. */
+  cutoff: string
+}
+
+/**
+ * The run, start to exam, as one window. Screens read this instead of each
+ * re-deriving the clamp, which is how a finished run ended up counting
+ * practice that happened after the exam.
+ */
+export function runWindow(exam: Exam, asOf: string = todayISO()): RunWindow {
+  const total = Math.max(1, daysBetween(exam.startDate, exam.examDate))
+  const cutoff = asOf < exam.examDate ? asOf : exam.examDate
+  return {
+    phase: examPhase(exam, asOf),
+    total,
+    elapsed: Math.min(total, Math.max(0, daysBetween(exam.startDate, cutoff))),
+    cutoff,
+  }
+}
+
 export type Verdict = 'ahead' | 'on-track' | 'borderline' | 'behind' | 'unknown'
 
 export type Readiness = {

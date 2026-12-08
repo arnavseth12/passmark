@@ -1,5 +1,5 @@
-import { addDays, daysBetween, fmtLong, fmtShort, parseISO } from '../lib/date'
-import { examPhase } from '../lib/stats'
+import { addDays, fmtLong, fmtShort, parseISO } from '../lib/date'
+import { runWindow } from '../lib/stats'
 import type { Exam, Session } from '../types'
 import { Bubble, BubbleKey, type BubbleState } from './Bubble'
 
@@ -11,18 +11,16 @@ const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
  */
 export function RunUp({ exam, sessions, today }: { exam: Exam; sessions: Session[]; today: string }) {
   const start = exam.startDate
-  const phase = examPhase(exam, today)
-  const total = Math.max(1, daysBetween(start, exam.examDate))
-  const elapsed = Math.min(total, Math.max(0, daysBetween(start, today)))
+  const { phase, total, elapsed, cutoff } = runWindow(exam, today)
 
   const byDate = new Map<string, number>()
   for (const s of sessions) byDate.set(s.date, (byDate.get(s.date) ?? 0) + s.questions)
 
   const leadingBlanks = parseISO(start).getDay() === 0 ? 6 : parseISO(start).getDay() - 1
 
-  const practised = [...byDate.entries()].filter(([date, q]) => date >= start && date <= today && q > 0).length
+  const practised = [...byDate.entries()].filter(([date, q]) => date >= start && date <= cutoff && q > 0).length
   const totalQuestions = [...byDate.entries()]
-    .filter(([date]) => date >= start && date <= today)
+    .filter(([date]) => date >= start && date <= cutoff)
     .reduce((sum, [, q]) => sum + q, 0)
 
   const days: { date: string; state: BubbleState; questions: number }[] = []
@@ -30,7 +28,7 @@ export function RunUp({ exam, sessions, today }: { exam: Exam; sessions: Session
     const date = addDays(start, i)
     const questions = byDate.get(date) ?? 0
     let state: BubbleState = 'empty'
-    if (date > today) state = 'empty'
+    if (date > cutoff) state = 'empty'
     else if (questions > 0) state = questions >= exam.dailyQuestions * 0.6 ? 'full' : 'partial'
     else state = 'missed'
     days.push({ date, state, questions })

@@ -222,6 +222,39 @@ await page.waitForTimeout(300)
 await go('Today')
 check('exam day is not called past', await page.getByText(/the exam is today/i).first().isVisible())
 
+// On exam day there is nothing left to project, and the plan must not pretend otherwise.
+await go('Plan')
+const examDayPlan = await page.locator('header p').nth(1).textContent()
+check(
+  'exam day plan does not promise a projection',
+  !/moves as you log/i.test(examDayPlan ?? ''),
+  (examDayPlan ?? '').slice(0, 60),
+)
+
+// A date that has already gone by is not exam day either.
+const pastIso = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10)
+await page.getByRole('button', { name: /^Settings$/ }).first().click()
+await page.waitForTimeout(300)
+await page.getByLabel('Exam date', { exact: true }).fill(pastIso)
+await page.waitForTimeout(300)
+await page.getByRole('button', { name: 'Done' }).click()
+await page.waitForTimeout(300)
+await go('Today')
+check(
+  'a past exam date is reported as passed',
+  await page.getByText(/the exam date has passed/i).first().isVisible(),
+)
+check('a past exam date is not called today', (await page.getByText(/exam is today/i).count()) === 0)
+
+// A finished run must not count practice that happened after the exam.
+const runUpText = (await page.getByText(/\d+ of \d+ days/).first().textContent()) ?? ''
+const runUpMatch = runUpText.match(/(\d+) of (\d+) days/)
+check(
+  'a past run does not count practice after the exam',
+  runUpMatch !== null && Number(runUpMatch[1]) <= Number(runUpMatch[2]),
+  runUpText,
+)
+
 // Poisoned storage must fall back to onboarding rather than a blank page.
 await page.evaluate(() =>
   localStorage.setItem(

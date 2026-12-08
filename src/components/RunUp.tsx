@@ -1,4 +1,5 @@
 import { addDays, daysBetween, fmtLong, fmtShort, parseISO } from '../lib/date'
+import { examPhase } from '../lib/stats'
 import type { Exam, Session } from '../types'
 import { Bubble, BubbleKey, type BubbleState } from './Bubble'
 
@@ -10,6 +11,7 @@ const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
  */
 export function RunUp({ exam, sessions, today }: { exam: Exam; sessions: Session[]; today: string }) {
   const start = exam.startDate
+  const phase = examPhase(exam, today)
   const total = Math.max(1, daysBetween(start, exam.examDate))
   const elapsed = Math.min(total, Math.max(0, daysBetween(start, today)))
 
@@ -43,9 +45,11 @@ export function RunUp({ exam, sessions, today }: { exam: Exam; sessions: Session
             Day {Math.min(elapsed + 1, total)} of {total}
           </p>
           <p className="mt-1 text-[13px] leading-5 text-ink-2">
-            {total - elapsed <= 0
+            {phase === 'today'
               ? 'The exam is today.'
-              : `${total - elapsed} days until ${fmtLong(exam.examDate).split(',')[0]} ${fmtShort(exam.examDate)}.`}
+              : phase === 'after'
+                ? 'The exam date has passed.'
+                : `${total - elapsed} days until ${fmtLong(exam.examDate).split(',')[0]} ${fmtShort(exam.examDate)}.`}
           </p>
           <p className="num mt-2 font-mono text-[11px] leading-4 text-ink-3">
             {practised} of {Math.max(1, elapsed)} days · {totalQuestions.toLocaleString()} questions

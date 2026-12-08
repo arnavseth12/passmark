@@ -55,6 +55,22 @@ export function topicStats(topics: Topic[], sessions: Session[], asOf: string = 
   })
 }
 
+export type ExamPhase = 'before' | 'today' | 'after'
+
+/**
+ * Where the run sits relative to the exam. A date that has passed is not the
+ * same as exam day, and clamping both to zero hides that.
+ */
+export function examPhase(exam: Exam, asOf: string = todayISO()): ExamPhase {
+  const d = daysBetween(asOf, exam.examDate)
+  return d > 0 ? 'before' : d === 0 ? 'today' : 'after'
+}
+
+/** Whole days to the exam, floored at zero. Branch on `examPhase`, not this. */
+export function daysToExam(exam: Exam, asOf: string = todayISO()): number {
+  return Math.max(0, daysBetween(asOf, exam.examDate))
+}
+
 export type Verdict = 'ahead' | 'on-track' | 'borderline' | 'behind' | 'unknown'
 
 export type Readiness = {
@@ -70,7 +86,8 @@ export type Readiness = {
 }
 
 export function computeReadiness(exam: Exam, stats: TopicStat[], asOf: string = todayISO()): Readiness {
-  const weightSum = stats.reduce((sum, s) => sum + s.weightShare, 0) || 1
+  const totalWeight = stats.reduce((sum, s) => sum + s.weightShare, 0)
+  const weightSum = totalWeight || 1
   const projected = stats.reduce((sum, s) => sum + s.weightShare * s.mastery, 0) / weightSum
   const attempts = stats.reduce((sum, s) => sum + s.attempts, 0)
   const coverage = stats.reduce((sum, s) => sum + (s.covered ? s.weightShare : 0), 0) / weightSum
@@ -81,8 +98,10 @@ export function computeReadiness(exam: Exam, stats: TopicStat[], asOf: string = 
   const projectedPct = projected * 100
   const targetPct = exam.target
 
+  // With no weight anywhere there is nothing to project, however many questions
+  // were logged, so the screen shows a dash rather than a confident zero.
   let verdict: Verdict = 'unknown'
-  if (attempts === 0) verdict = 'unknown'
+  if (attempts === 0 || totalWeight === 0) verdict = 'unknown'
   else if (projectedPct - band >= targetPct) verdict = 'ahead'
   else if (projectedPct >= targetPct) verdict = 'on-track'
   else if (projectedPct + band >= targetPct) verdict = 'borderline'

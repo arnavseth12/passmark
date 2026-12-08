@@ -3,7 +3,7 @@ import { ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { daysBetween, fmtDuration, fmtLong, fmtShort } from '../lib/date'
 import { planDay } from '../lib/scheduler'
-import { verdictLabel } from '../lib/stats'
+import { daysToExam, examPhase, verdictLabel } from '../lib/stats'
 import { Bubble } from './Bubble'
 import { Card, Eyebrow } from './ui'
 import { RunUp } from './RunUp'
@@ -23,7 +23,8 @@ export function Today({
 
   if (!exam || !plan || !readiness) return null
 
-  const daysLeft = Math.max(0, daysBetween(today, exam.examDate))
+  const phase = examPhase(exam, today)
+  const daysLeft = daysToExam(exam, today)
   const loggedToday = new Map<string, number>()
   for (const s of sessions) {
     if (s.date === today) loggedToday.set(s.topicId, (loggedToday.get(s.topicId) ?? 0) + s.questions)
@@ -47,7 +48,12 @@ export function Today({
     <div className="space-y-6">
       <header>
         <Eyebrow>
-          {exam.name} · {daysLeft === 0 ? 'exam is today' : `${daysLeft} days out`}
+          {exam.name} ·{' '}
+          {phase === 'today'
+            ? 'exam is today'
+            : phase === 'after'
+              ? 'exam has passed'
+              : `${daysLeft} days out`}
         </Eyebrow>
         <h1 className="mt-1.5 text-[28px] leading-9 tracking-[-0.015em]">{fmtLong(today)}</h1>
         <p className="mt-1 text-[14px] leading-6 text-ink-2">
@@ -79,9 +85,11 @@ export function Today({
 
             {plan.blocks.length === 0 ? (
               <p className="px-5 py-8 text-[13px] text-ink-3">
-                {daysLeft === 0
+                {phase === 'today'
                   ? 'The exam is today. There is nothing left to plan — go and sit it.'
-                  : 'The exam date has passed. Set a new date in settings to start another run.'}
+                  : phase === 'after'
+                    ? 'The exam date has passed. Set a new date in settings to start another run.'
+                    : 'Nothing is planned for today. Add a topic in Topics to get a block.'}
               </p>
             ) : (
               <ul>
